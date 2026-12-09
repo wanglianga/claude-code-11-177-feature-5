@@ -1,129 +1,576 @@
 {
-  "scenarios": [
+  "questionId": "177-5",
+  "title": "摄影交付台 · 补拍日程（等待 / 离开两条路径 + 改期交付闭环）",
+  "startedAt": "2026-12-09T02:45:39.393Z",
+  "base": "http://127.0.0.1:8123",
+  "runtime": {
+    "node": "v22.14.0",
+    "playwright": "1.65.1",
+    "chromium": "159.0.8154.6"
+  },
+  "thresholds": {
+    "syncBudget": 8,
+    "renderSlaMs": 1400,
+    "rainDelayS": 0.72,
+    "leaveDelayMs": 180,
+    "observeAfterLeaveMs": 1700
+  },
+  "assets": {
+    "replacementSample": {
+      "file": "dist/replacement-sample.png",
+      "bytes": 51212,
+      "sha256": "97d9d90c1dfd2a2e83448cd0bb88dd81c18497b5f7586006e6074675c7a595dd"
+    },
+    "original": {
+      "file": "dist/original.png",
+      "bytes": 51212,
+      "sha256": "46a26bf5c500a802bf53c4811330dc7a8d40dc39cb8a2c1b81877d173c7d0cce"
+    }
+  },
+  "checks": [
     {
-      "name": "场景一·只看左上用量",
+      "id": "W1",
+      "name": "等待路径日程同步请求 ≤ 8（实际 1）",
       "ok": true,
-      "detail": "17160 B (16.76 KiB) / 2 请求 / 可见像素 29349"
+      "detail": "/calendar-events(200)"
     },
     {
-      "name": "场景一·接着看右下累计用量",
+      "id": "W2",
+      "name": "等待路径仅 1 条 /calendar-events SSE，无 /calendar 高频轮询",
       "ok": true,
-      "detail": "32852 B (32.08 KiB) / 3 请求 / 可见像素 34533，上限 73728 B"
+      "detail": "页面记录 SSE=1，网络日程请求=1；旧页阴性对照为 16 次 /calendar"
     },
     {
-      "name": "场景一·A2 细节区0逐像素保真",
+      "id": "W3",
+      "name": "收到雨情后 1400ms 内显示 B 仍确认 + A 待确认",
       "ok": true,
-      "detail": "canvas 与 /A2-0.png 差异字节 0，文件 sha256 与 dist 一致=true"
+      "detail": "页面内“收到雨情→DOM 正确”=0.3ms（SLA 余量充足）；验收侧等到稳定墙钟≈683ms（含 720ms 雨情等待，非渲染耗时）；DOM day2=\"第 2 日 · B 已确认\" day3=\"第 3 日 · A 待本人确认\""
     },
     {
-      "name": "场景一·A2 细节区1逐像素保真",
+      "id": "W4",
+      "name": "等待路径确实等到 0.72s 后真实雨情（时点已记录）",
       "ok": true,
-      "detail": "canvas 与 /A2-1.png 差异字节 0，文件 sha256 与 dist 一致=true"
+      "detail": "触发→收到雨情=740.9ms（服务端雨情时延 720ms）；触发→最新日程可见=741.2ms；rainWall=2026-12-09T02:45:42.203Z stableWall=2026-12-09T02:45:42.203Z"
     },
     {
-      "name": "场景二·旧批准不使新稿可下载",
+      "id": "W5",
+      "name": "等待路径接收连接保持时间已记录且覆盖雨情等待",
       "ok": true,
-      "detail": "下载事件=无，界面提示=\"A2 未批准\""
+      "detail": "浏览器侧 SSE 保持=722ms（opened→close）；网络侧=691ms；事件相对触发=739.8ms"
     },
     {
-      "name": "场景二·A 第二稿下载逐字节一致",
+      "id": "W6",
+      "name": "日程事实全程未把 B 的第 2 日改写为 A",
       "ok": true,
-      "detail": "文件名=A2.png，sha256 3157612729d2fe9a… 与 dist/A2.png 一致"
+      "detail": "factsLog 1 条，day2 全部=\"B 已确认\""
     },
     {
-      "name": "场景二·C 第一稿下载逐字节一致",
+      "id": "W7",
+      "name": "终态后无 SSE 自动重连/额外请求",
       "ok": true,
-      "detail": "文件名=C1.png，与 dist/C1.png 一致"
+      "detail": "稳定后再观察 1300ms，日程同步请求仍为 1"
     },
     {
-      "name": "场景三·甲的批准未给乙开放成片",
+      "id": "W8",
+      "name": "等待路径浏览器无页面异常/控制台错误",
       "ok": true,
-      "detail": "下载事件=无，界面提示=\"B1 未批准\""
+      "detail": "无"
     },
     {
-      "name": "场景三·乙 A 细节区逐像素保真",
+      "id": "L1",
+      "name": "离开发生在雨情到达之前（时点已记录）",
       "ok": true,
-      "detail": "差异字节 0"
+      "detail": "触发→离开=329.4ms（雨情在 720ms）；leaveWall=2026-12-09T02:45:46.442Z"
     },
     {
-      "name": "场景三·乙批准后下载其真实成片",
+      "id": "L2",
+      "name": "离开路径实际日程请求数=1（被中止的 SSE），接收连接保持到离开",
       "ok": true,
-      "detail": "文件名=A.png（乙的同名 A），与 dist/B1.png 一致"
+      "detail": "网络日程请求=1：/calendar-events:net::ERR_ABORTED；浏览器侧保持=323.5ms，aborted=true"
     },
     {
-      "name": "场景三·甲的批准未被乙的校样覆盖",
+      "id": "L3",
+      "name": "离开后不处理当前会话结果、不持续发起日程请求",
       "ok": true,
-      "detail": "回甲后 A2 下载一致=true，C1 下载一致=true"
+      "detail": "离开后新日程请求(网络)=0；页面计数 新请求=0 处理旧结果=0；观察 1700ms 已跨过雨情点"
+    },
+    {
+      "id": "L4",
+      "name": "离开后页面停留在雨前事实（未把 B 显示成 A 补拍）",
+      "ok": true,
+      "detail": "DOM day2=\"第 2 日 · B 已确认\" day3=\"第 3 日 · 空闲\" badge=\"已离开日程\""
+    },
+    {
+      "id": "L5",
+      "name": "离开路径浏览器无页面异常/控制台错误",
+      "ok": true,
+      "detail": "无"
+    },
+    {
+      "id": "C1",
+      "name": "未确认时实际点击「登记开拍」被拒绝（客户未接受前不得开拍）",
+      "ok": true,
+      "detail": "提示=\"未经 A 本人确认，拒绝开拍：第 3 日仍为「A 待本人确认」，客户未接受前不得开拍。\"；尝试记录={\"atRelTrigger\":1067.2,\"allowed\":false,\"reason\":\"A 未确认第 3 日\"}"
+    },
+    {
+      "id": "C2",
+      "name": "A 确认后第 3 日变为「A 已确认（客户本人已接受）」",
+      "ok": true,
+      "detail": "day3=\"第 3 日 · A 已确认（客户本人已接受）\" chip=\"A 已确认\""
+    },
+    {
+      "id": "C3",
+      "name": "确认后「登记开拍」成功，第 3 日补拍开始",
+      "ok": true,
+      "detail": "状态=\"● 已登记开拍：A 第 3 日补拍进行中（第 1 日主场因雨改期；第 2 日 B 仍确认、不受影响）\"；末次尝试={\"atRelTrigger\":2294.1,\"allowed\":true,\"reason\":\"ok\"}"
+    },
+    {
+      "id": "C4",
+      "name": "提交附件补拍样片 -> 201，兑现 A-P1-R1（替代 A-P1）",
+      "ok": true,
+      "detail": "HTTP 201；页面解析响应={\"id\":\"A-P1-R1\",\"original\":\"A-P1\"}；列表行数=1；占位框已隐藏=true；名额文案=\"A 的替代名额：1/1 已兑现（A-P1 → A-P1-R1）\""
+    },
+    {
+      "id": "C5",
+      "name": "提交后的替代片 /replacement.png 与附件 replacement-sample.png 逐字节一致（实际图片核对）",
+      "ok": true,
+      "detail": "served sha=97d9d90c1dfd2a2e83448cd0…；附件 sha=97d9d90c1dfd2a2e83448cd0…；尺寸=160×110，左上青标记均值 RGB=[32,111,112]，(10,10)=[32,111,112]"
+    },
+    {
+      "id": "C6",
+      "name": "原交付 /original.png 与 dist/original.png 逐字节一致且为另一张实际图片",
+      "ok": true,
+      "detail": "original sha=46a26bf5c500a802bf53c481…，尺寸=160×110，左上棕标记均值 RGB=[131,70,53]，(10,10)=[131,70,53]；替代片青标记均值=[32,111,112]，两张实际画面可区分"
+    },
+    {
+      "id": "C7",
+      "name": "两张图片均在真实 Chromium 标签页成功打开并渲染（已截图）",
+      "ok": true,
+      "detail": "替代片标签页={\"naturalWidth\":160,\"naturalHeight\":110} 截图=verify/shots/05-opened-replacement.png；原交付标签页={\"naturalWidth\":160,\"naturalHeight\":110} 截图=verify/shots/06-opened-original.png"
+    },
+    {
+      "id": "C8",
+      "name": "重复提交被服务端拒绝（HTTP 409），仍只兑现一个替代名额",
+      "ok": true,
+      "detail": "第二次 POST HTTP 409；页面解析响应={\"error\":\"quota-used\",\"message\":\"A 仅有 1 个替代名额，已兑现为 A-P1-R1\"}；提交状态序列=201,409；替代片列表行数=1；提示=\"重复提交被服务端拒绝（HTTP 409 Conflict）：A 仅有 1 个替代名额，已兑现给 A-P1-R1；不会产生第二个名额，第 2 日仍归 B。…\""
+    },
+    {
+      "id": "C9",
+      "name": "重复提交后 /replacement.png 仍是首张样片（名额未被第二次覆盖）",
+      "ok": true,
+      "detail": "sha=97d9d90c1dfd2a2e83448cd0…"
+    },
+    {
+      "id": "C10",
+      "name": "回到完成改期场景，第 2 日仍归 B（页面与服务事实一致）",
+      "ok": true,
+      "detail": "页面 day2=\"第 2 日 · B 已确认\" day3=\"第 3 日 · A 已确认（客户本人已接受）\"；服务 /calendar day2=\"B 已确认\" revision=2"
+    },
+    {
+      "id": "C11",
+      "name": "交付闭环无未捕获页面异常（预期的 409 资源日志已识别）",
+      "ok": true,
+      "detail": "未捕获异常=0；console.error=1（其中预期重复提交 409 资源日志 1 条）；非预期=0"
+    },
+    {
+      "id": "S1",
+      "name": "服务端名额仲裁：2 次 POST 为 201 + 409，仅兑现 1 个替代名额",
+      "ok": true,
+      "detail": "posts=201,409；redeemed=true；storedSha=97d9d90c1dfd2a2e83448cd0…"
+    },
+    {
+      "id": "S2",
+      "name": "三条演练各触发一次天气演练、各开一条 SSE（页面零 /calendar 轮询）",
+      "ok": true,
+      "detail": "simulationCount=3，sseConnectionCount=3，服务端 /calendar 轮询记录=1（含验收末尾 1 次事实复核，页面网络日志中 /calendar=0）"
     }
   ],
-  "startedAt": "2026-12-08T19:31:43.477Z",
-  "budget": {
-    "firstScreen": {
-      "requests": 1,
-      "bytes": 3243,
-      "items": [
+  "paths": {
+    "wait": {
+      "scenario": "wait-in-page",
+      "requestCount": 1,
+      "budget": 8,
+      "requests": [
         {
-          "url": "/A1-overview.jpg",
-          "bytes": 3243
+          "path": "/calendar-events",
+          "method": "GET",
+          "status": 200,
+          "failed": null,
+          "nodeDurationMs": 691
+        }
+      ],
+      "sse": {
+        "kind": "sse",
+        "url": "/calendar-events",
+        "openedAt": 1157,
+        "openedRelTrigger": 19.6,
+        "openAt": 1876.7000000001863,
+        "eventAt": 1877.2000000001863,
+        "eventRelTrigger": 739.8,
+        "closedAt": 1879,
+        "holdMs": 722,
+        "revision": 2,
+        "delivered": true,
+        "aborted": false,
+        "error": null
+      },
+      "networkSseHoldMs": 691,
+      "rainReceivedAtRelTriggerMs": 740.9,
+      "stableVisibleAtRelTriggerMs": 741.2,
+      "rainToVisibleMs": 0.3,
+      "externalWaitToStableMs": 683,
+      "triggerWall": "2026-12-09T02:45:41.462Z",
+      "rainWall": "2026-12-09T02:45:42.203Z",
+      "stableWall": "2026-12-09T02:45:42.203Z",
+      "factsLog": [
+        {
+          "atRelTrigger": 740.9,
+          "revision": 2,
+          "rain": true,
+          "day2": "B 已确认",
+          "day3": "A 待本人确认",
+          "renderedDay2": "第 2 日 · B 已确认",
+          "renderedDay3": "第 3 日 · A 待本人确认"
+        }
+      ],
+      "dom": {
+        "day1": "第 1 日 · A-P1 主场 · 已登记遇雨",
+        "day2": "第 2 日 · B 已确认",
+        "day3": "第 3 日 · A 待本人确认",
+        "day2Chip": "已确认 · 锁定",
+        "day3Chip": "A 待本人确认",
+        "badge": "雨情已到 · 待 A 确认",
+        "result": "雨情到达：第 1 日 A-P1 主场遇雨；第 2 日仍为「B 已确认」（B 的时段未被占用）；第 3 日为「A 待本人确认」。请 A 本人确认第 3 日，确认前不能开拍。"
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "screenshot": "verify/shots/01-wait-path-rain.png"
+    },
+    "leave": {
+      "scenario": "leave-before-result",
+      "requestCount": 1,
+      "requests": [
+        {
+          "path": "/calendar-events",
+          "method": "GET",
+          "status": null,
+          "failed": "net::ERR_ABORTED",
+          "nodeDurationMs": 280
+        }
+      ],
+      "requestsAfterLeave": 0,
+      "sse": {
+        "kind": "sse",
+        "url": "/calendar-events",
+        "openedAt": 1044.199999999255,
+        "openedRelTrigger": 6.3,
+        "openAt": null,
+        "eventAt": null,
+        "eventRelTrigger": null,
+        "closedAt": 1367.699999999255,
+        "holdMs": 323.5,
+        "revision": null,
+        "delivered": false,
+        "aborted": true,
+        "error": null
+      },
+      "leaveOffsetMs": 329.4,
+      "leaveWall": "2026-12-09T02:45:46.442Z",
+      "afterLeave": {
+        "syncStarted": 0,
+        "resultsApplied": 0
+      },
+      "observeAfterLeaveMs": 1700,
+      "dom": {
+        "day2": "第 2 日 · B 已确认",
+        "day3": "第 3 日 · 空闲",
+        "badge": "已离开日程",
+        "result": "已离开当前日程：日程接收连接已关闭/中止，本会话之后到达的日程结果不再处理，页面也没有轮询定时器，不会持续发起日程请求。"
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "screenshot": "verify/shots/02-leave-path.png"
+    }
+  },
+  "completion": {
+    "blockedShoot": {
+      "result": "未经 A 本人确认，拒绝开拍：第 3 日仍为「A 待本人确认」，客户未接受前不得开拍。",
+      "shootStatusHidden": true,
+      "attempts": [
+        {
+          "atRelTrigger": 1067.2,
+          "allowed": false,
+          "reason": "A 未确认第 3 日"
         }
       ]
     },
-    "leftOnly": {
-      "requests": 2,
-      "bytes": 17160,
-      "items": [
+    "confirmed": {
+      "day3": "第 3 日 · A 已确认（客户本人已接受）",
+      "chip": "A 已确认",
+      "result": "A 已本人确认第 3 日补拍时段（客户接受）。现在可以「登记开拍」。"
+    },
+    "shooting": {
+      "status": "● 已登记开拍：A 第 3 日补拍进行中（第 1 日主场因雨改期；第 2 日 B 仍确认、不受影响）",
+      "attempts": [
         {
-          "url": "/A2-overview.jpg",
-          "bytes": 3242
+          "atRelTrigger": 1067.2,
+          "allowed": false,
+          "reason": "A 未确认第 3 日"
         },
         {
-          "url": "/A2-0.png",
-          "bytes": 13918
+          "atRelTrigger": 2294.1,
+          "allowed": true,
+          "reason": "ok"
+        }
+      ]
+    },
+    "firstSubmit": {
+      "status": 201,
+      "response": {
+        "id": "A-P1-R1",
+        "original": "A-P1"
+      },
+      "pageSubmits": [
+        {
+          "atRelTrigger": 4687,
+          "fileName": "replacement-sample.png",
+          "bytes": 51212,
+          "type": "image/png",
+          "status": 201,
+          "ok": true,
+          "response": {
+            "id": "A-P1-R1",
+            "original": "A-P1"
+          },
+          "error": null,
+          "jsonParsed": true
         }
       ],
-      "visiblePixels": {
-        "overviewRendered": [
-          179,
-          135
+      "replacementRows": 1,
+      "quotaText": "A 的替代名额：1/1 已兑现（A-P1 → A-P1-R1）"
+    },
+    "images": {
+      "replacement": {
+        "url": "http://127.0.0.1:8123/replacement.png",
+        "bytes": 51212,
+        "sha256": "97d9d90c1dfd2a2e83448cd0bb88dd81c18497b5f7586006e6074675c7a595dd",
+        "width": 160,
+        "height": 110,
+        "markerAvg": [
+          32,
+          111,
+          112
         ],
-        "detail": [
-          72,
-          72
+        "markerPixel10": [
+          32,
+          111,
+          112
         ],
-        "total": 29349
+        "noiseCenter": [
+          177,
+          120,
+          144
+        ]
+      },
+      "original": {
+        "url": "http://127.0.0.1:8123/original.png",
+        "bytes": 51212,
+        "sha256": "46a26bf5c500a802bf53c4811330dc7a8d40dc39cb8a2c1b81877d173c7d0cce",
+        "width": 160,
+        "height": 110,
+        "markerAvg": [
+          131,
+          70,
+          53
+        ],
+        "markerPixel10": [
+          131,
+          70,
+          53
+        ],
+        "noiseCenter": [
+          177,
+          120,
+          144
+        ]
+      },
+      "sampleServed": {
+        "url": "http://127.0.0.1:8123/replacement-sample.png",
+        "bytes": 51212,
+        "sha256": "97d9d90c1dfd2a2e83448cd0bb88dd81c18497b5f7586006e6074675c7a595dd",
+        "width": 160,
+        "height": 110,
+        "markerAvg": [
+          32,
+          111,
+          112
+        ],
+        "markerPixel10": [
+          32,
+          111,
+          112
+        ],
+        "noiseCenter": [
+          177,
+          120,
+          144
+        ]
+      },
+      "openedTabs": {
+        "replacement": {
+          "info": {
+            "naturalWidth": 160,
+            "naturalHeight": 110
+          },
+          "shot": "verify/shots/05-opened-replacement.png"
+        },
+        "original": {
+          "info": {
+            "naturalWidth": 160,
+            "naturalHeight": 110
+          },
+          "shot": "verify/shots/06-opened-original.png"
+        }
       }
     },
-    "leftThenRight": {
-      "requests": 3,
-      "bytes": 32852,
-      "items": [
+    "repeatSubmit": {
+      "status": 409,
+      "response": {
+        "error": "quota-used",
+        "message": "A 仅有 1 个替代名额，已兑现为 A-P1-R1"
+      },
+      "pageSubmits": [
         {
-          "url": "/A2-overview.jpg",
-          "bytes": 3242
+          "atRelTrigger": 4687,
+          "fileName": "replacement-sample.png",
+          "bytes": 51212,
+          "type": "image/png",
+          "status": 201,
+          "ok": true,
+          "response": {
+            "id": "A-P1-R1",
+            "original": "A-P1"
+          },
+          "error": null,
+          "jsonParsed": true
         },
         {
-          "url": "/A2-0.png",
-          "bytes": 13918
-        },
-        {
-          "url": "/A2-1.png",
-          "bytes": 15692
+          "atRelTrigger": 7592.4,
+          "fileName": "replacement-sample.png",
+          "bytes": 51212,
+          "type": "image/png",
+          "status": 409,
+          "ok": false,
+          "response": {
+            "error": "quota-used",
+            "message": "A 仅有 1 个替代名额，已兑现为 A-P1-R1"
+          },
+          "error": null,
+          "jsonParsed": true
         }
       ],
-      "visiblePixels": {
-        "overviewRendered": [
-          179,
-          135
-        ],
-        "detail": [
-          72,
-          72
-        ],
-        "total": 34533
-      }
+      "replacementRows": 1,
+      "resultText": "重复提交被服务端拒绝（HTTP 409 Conflict）：A 仅有 1 个替代名额，已兑现给 A-P1-R1；不会产生第二个名额，第 2 日仍归 B。",
+      "replacementShaAfter": "97d9d90c1dfd2a2e83448cd0bb88dd81c18497b5f7586006e6074675c7a595dd"
     },
-    "budgetBytes": 73728
+    "finalDom": {
+      "day2": "第 2 日 · B 已确认",
+      "day3": "第 3 日 · A 已确认（客户本人已接受）"
+    },
+    "serverCalendarFinal": {
+      "revision": 2,
+      "rain": true,
+      "day2": "B 已确认",
+      "day3": "A 待本人确认"
+    },
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "screenshots": [
+      "verify/shots/03-shoot-before-confirm-blocked.png",
+      "verify/shots/04-shooting.png",
+      "verify/shots/05-opened-replacement.png",
+      "verify/shots/06-opened-original.png",
+      "verify/shots/07-completion-after-repeat.png"
+    ]
   },
-  "finishedAt": "2026-12-08T19:31:46.788Z",
-  "failures": 0
+  "serverMetrics": {
+    "rainDelayS": 0.72,
+    "simulationCount": 3,
+    "startEvents": [
+      {
+        "ms": 33650.6,
+        "n": 1
+      },
+      {
+        "ms": 38297.5,
+        "n": 2
+      },
+      {
+        "ms": 42898,
+        "n": 3
+      }
+    ],
+    "calendarPollCount": 1,
+    "calendarPolls": [
+      {
+        "ms": 51961.8,
+        "rev": 2
+      }
+    ],
+    "sseConnectionCount": 3,
+    "sseConnections": [
+      {
+        "id": 1,
+        "openedMs": 33697.5,
+        "eventMs": 34380,
+        "closedMs": 34380.1,
+        "holdMs": 682.6,
+        "revision": 2,
+        "delivered": true,
+        "error": null
+      },
+      {
+        "id": 2,
+        "openedMs": 38303.9,
+        "eventMs": null,
+        "closedMs": 39029.2,
+        "holdMs": 725.3,
+        "revision": 2,
+        "delivered": false,
+        "error": "BrokenPipeError"
+      },
+      {
+        "id": 3,
+        "openedMs": 42945.8,
+        "eventMs": 43640.2,
+        "closedMs": 43640.2,
+        "holdMs": 694.4,
+        "revision": 2,
+        "delivered": true,
+        "error": null
+      }
+    ],
+    "replacementPostCount": 2,
+    "replacementPosts": [
+      {
+        "ms": 47954.3,
+        "status": 201,
+        "bytes": 51212,
+        "sha256": "97d9d90c1dfd2a2e83448cd0bb88dd81c18497b5f7586006e6074675c7a595dd"
+      },
+      {
+        "ms": 50511.3,
+        "status": 409,
+        "bytes": 51212,
+        "sha256": "97d9d90c1dfd2a2e83448cd0bb88dd81c18497b5f7586006e6074675c7a595dd"
+      }
+    ],
+    "replacementRedeemed": true,
+    "replacementSha256": "97d9d90c1dfd2a2e83448cd0bb88dd81c18497b5f7586006e6074675c7a595dd"
+  },
+  "errors": [],
+  "finishedAt": "2026-12-09T02:46:00.537Z",
+  "failureCount": 0
 }

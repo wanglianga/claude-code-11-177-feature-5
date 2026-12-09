@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>摄影交付台 · 补拍日程</title>
+<style>
+  :root{
+    --ink:#182536; --muted:#5b6b80; --line:#a4b3c6; --bg:#f4f7fa; --card:#ffffff;
+    --blue:#173e73; --brand:#1f5fa8; --ok:#1c7a43; --ok-bg:#e6f6ec;
+    --warn:#9a6200; --warn-bg:#fff3df; --rain:#2b6cb0; --rain-bg:#e8f1fb;
+    --lock:#7a3fb0; --lock-bg:#f3eafa; --block:#b42318; --block-bg:#fdecea;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0}
+  body{font:16px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--ink);background:var(--bg)}
+  code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:.92em}
+  .topbar{background:linear-gradient(120deg,#16324f,#1f5fa8);color:#fff;padding:18px 24px;
+          display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .topbar h1{margin:0;font-size:24px;letter-spacing:.5px}
+  .topbar h1 .sub{font-size:15px;font-weight:500;opacity:.88;margin-left:10px}
+  .topbar .meta{margin:6px 0 0;font-size:13.5px;opacity:.92;max-width:760px}
+  .topbar code{background:rgba(255,255,255,.16);color:#fff}
+  .badge{white-space:nowrap;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;
+         background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+  .badge.idle{background:#eef2f7;color:var(--muted);border-color:var(--line)}
+  .badge.waiting{background:var(--rain-bg);color:var(--rain);border-color:#b9d4f0}
+  .badge.rain{background:var(--warn-bg);color:var(--warn);border-color:#f0d29a}
+  .badge.left{background:var(--block-bg);color:var(--block);border-color:#f3c2bd}
+  .badge.done{background:var(--ok-bg);color:var(--ok);border-color:#aee0c2}
+  .wrap{max-width:1080px;margin:22px auto;padding:0 18px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+        margin:14px 0;box-shadow:0 1px 2px rgba(20,40,70,.05)}
+  .card h2{margin:0 0 12px;font-size:18px;color:var(--blue)}
+  .days{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:860px){.days{grid-template-columns:1fr}}
+  .day{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfcfe;
+       display:flex;flex-direction:column;gap:6px;min-height:168px}
+  .day header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .day h3{margin:0;font-size:15.5px}
+  .chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;
+        background:#eef2f7;color:var(--muted);border:1px solid var(--line)}
+  .chip.rain{background:var(--rain-bg);color:var(--rain);border-color:#b9d4f0}
+  .chip.pending{background:var(--warn-bg);color:var(--warn);border-color:#f0d29a}
+  .chip.confirmed{background:var(--ok-bg);color:var(--ok);border-color:#aee0c2}
+  .chip.lock{background:var(--lock-bg);color:var(--lock);border-color:#d9c2ef}
+  .day-line{margin:2px 0;font-size:17px;font-weight:700;color:var(--blue)}
+  .day.day-b{border-color:#c9b3e6;background:#fcfaff}
+  .day.day-a3.pending-card{border-color:#ecc987;background:#fffdf7}
+  .day.day-a3.confirmed-card{border-color:#9fd8b6;background:#f8fdf9}
+  .hint{margin:0;font-size:13px;color:var(--muted)}
+  a{color:var(--brand)}
+  .btn-row,.submit-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}
+  .btn{font:inherit;font-size:15px;font-weight:600;padding:9px 16px;border-radius:8px;cursor:pointer;
+       border:1.5px solid var(--brand);background:#fff;color:var(--brand);transition:transform .04s ease}
+  .btn:hover{background:#eef5fd}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:3px solid #9cc3ef;outline-offset:2px}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:#174f8f}
+  .btn-ok{border-color:var(--ok);color:var(--ok)}
+  .btn-ok:hover{background:var(--ok-bg)}
+  .btn-warn{border-color:var(--warn);color:var(--warn)}
+  .btn-warn:hover{background:var(--warn-bg)}
+  .btn-ghost{border-color:var(--muted);color:var(--muted)}
+  .btn-ghost:hover{background:#eef2f7}
+  .file-label{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;
+              border:1.5px dashed var(--line);border-radius:8px;padding:7px 12px;background:#fbfcfe}
+  input[type=file]{font:inherit;font-size:13px;max-width:260px}
+  .quota{font-size:13.5px;font-weight:700;color:var(--blue);background:#eef2f7;border-radius:999px;
+         padding:6px 12px;border:1px solid var(--line)}
+  .quota.redeemed{color:var(--ok);background:var(--ok-bg);border-color:#aee0c2}
+  output.result{display:block;margin-top:12px;padding:11px 14px;border-radius:8px;font-size:14.5px;
+                border:1px solid var(--line);background:#f8fafc;color:var(--ink);min-height:46px}
+  output.result[data-kind="rain"]{background:var(--rain-bg);border-color:#b9d4f0;color:#1c4e80}
+  output.result[data-kind="ok"]{background:var(--ok-bg);border-color:#aee0c2;color:#145c32}
+  output.result[data-kind="blocked"]{background:var(--block-bg);border-color:#f3c2bd;color:var(--block);font-weight:600}
+  output.result[data-kind="leave"]{background:#f1f3f6;border-color:var(--line);color:var(--muted)}
+  output.result[data-kind="err"]{background:var(--block-bg);border-color:#f3c2bd;color:var(--block)}
+  .shoot-status{margin:10px 0 0;font-weight:700;color:var(--ok)}
+  .img-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:860px){.img-grid{grid-template-columns:1fr}}
+  figure.shot{margin:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfcfe}
+  figure.shot figcaption{font-weight:700;margin-bottom:8px;color:var(--blue)}
+  figure.shot img{width:256px;max-width:100%;height:auto;border:1px solid #d4dde8;border-radius:6px;
+                  background:#0b1020;display:block}
+  .img-empty{width:256px;max-width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+             color:var(--muted);border:1.5px dashed var(--line);border-radius:6px;background:#f1f4f8;font-size:14px}
+  .repl-list{margin:8px 0 0;padding-left:18px;font-size:14px}
+  .metrics{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0;font-size:14px}
+  .metrics dt{color:var(--muted)}
+  .metrics dd{margin:0;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+  .metric-card .hint{margin-top:10px}
+  .foot{text-align:center;color:var(--muted);font-size:12.5px;padding:18px}
+  .pulse{animation:pulse .6s ease 2}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(180,35,24,0)}50%{box-shadow:0 0 0 4px rgba(180,35,24,.25)}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>摄影交付台<span class="sub">补拍日程 · 改期与替代片审批</span></h1>
+    <p class="meta">A 的原交付为 <code>A-P1</code>（主场第 1 日，已获 1 个替代名额）；客户 B 的第 2 日已确认、不可占用；
+      第 3 日仅在 A 本人确认后才可开拍。排班事实由本地服务 <code>lab.py</code> 统一提供，等待 / 离开两种演练事实相同。</p>
+  </div>
+  <span id="sessionBadge" class="badge idle">未开始演练</span>
+</header>
+
+<main class="wrap">
+  <section class="card" aria-labelledby="board-title">
+    <h2 id="board-title">补拍日程板</h2>
+    <div class="days">
+      <article class="day day-home" id="card-day1">
+        <header>
+          <h3>第 1 日 · A 主场</h3>
+          <span class="chip" id="day1Chip">待天气确认</span>
+        </header>
+        <p class="day-line" id="day1">第 1 日 · A-P1 主场 · 等待天气演练登记</p>
+        <p class="hint">原交付照片：<a id="original" href="/original.png" target="_blank" rel="noopener">原交付 · A-P1（打开核对）</a></p>
+      </article>
+
+      <article class="day day-b" id="card-day2">
+        <header>
+          <h3>第 2 日 · 客户 B</h3>
+          <span class="chip lock" id="day2Chip">已确认 · 锁定</span>
+        </header>
+        <p class="day-line" id="day2">第 2 日 · B 已确认</p>
+        <p class="hint">B 的预约已确认；雨情到达后仍归 B，任何同步都不得把此时段改写成 A 的补拍。</p>
+      </article>
+
+      <article class="day day-a3" id="card-day3">
+        <header>
+          <h3>第 3 日 · A 补拍候选</h3>
+          <span class="chip" id="day3Chip">空闲</span>
+        </header>
+        <p class="day-line" id="day3">第 3 日 · 空闲</p>
+        <p class="hint" id="day3Hint">天气演练的日程更新到达前，第 3 日暂无 A 的安排。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="ops-title">
+    <h2 id="ops-title">天气演练 · 改期 · 开拍 · 替代片</h2>
+    <div class="btn-row">
+      <button id="begin" class="btn btn-primary" type="button">开始天气演练</button>
+      <button id="leave" class="btn btn-ghost" type="button">离开日程</button>
+      <button id="approve" class="btn btn-ok" type="button">A 确认第 3 日（本人接受）</button>
+      <button id="shoot" class="btn btn-warn" type="button">登记开拍</button>
+    </div>
+    <div class="submit-row">
+      <label class="file-label" for="upload">替代片（附件补拍样片）
+        <input id="upload" type="file" accept="image/png">
+      </label>
+      <button id="deliver" class="btn btn-primary" type="button">提交替代片</button>
+      <span id="quota" class="quota">A 的替代名额：0/1 已兑现</span>
+    </div>
+    <output id="result" class="result" aria-live="polite" data-kind="info">就绪：点击「开始天气演练」，页面将通过一条保持中的日程接收连接等待第 1 日雨情。</output>
+    <p id="shootStatus" class="shoot-status" hidden></p>
+  </section>
+
+  <section class="card" aria-labelledby="img-title">
+    <h2 id="img-title">实际图片核对（打开提交后的替代片与原交付）</h2>
+    <div class="img-grid">
+      <figure class="shot">
+        <figcaption>原交付照片 A-P1（第 1 日）</figcaption>
+        <a href="/original.png" target="_blank" rel="noopener">
+          <img id="originalPreview" src="/original.png" alt="原交付照片 A-P1" width="256" height="256">
+        </a>
+        <p class="hint"><a id="originalOpen" href="/original.png" target="_blank" rel="noopener">在新页打开 /original.png</a><br>
+          sha256：<span id="originalHash">计算中…</span></p>
+      </figure>
+      <figure class="shot" id="replFigure">
+        <figcaption>提交后的替代片 A-P1-R1</figcaption>
+        <div id="replEmpty" class="img-empty">尚未提交替代片（提交成功后在此显示实际图片）</div>
+        <a id="replLink" href="/replacement.png" target="_blank" rel="noopener" hidden>
+          <img id="replacementPreview" alt="提交后的替代片 A-P1-R1" width="256" height="256">
+        </a>
+        <p class="hint" id="replMeta"></p>
+        <ul id="replacements" class="repl-list"></ul>
+      </figure>
+    </div>
+  </section>
+
+  <section class="card metric-card" aria-labelledby="metric-title">
+    <h2 id="metric-title">本次演练计量（页面内自动记录，供 Chromium 验收读取）</h2>
+    <dl class="metrics">
+      <dt>日程同步请求数（/calendar 与 /calendar-events）</dt><dd id="mSyncCount">—</dd>
+      <dt>接收连接保持时间</dt><dd id="mHold">—</dd>
+      <dt>收到雨情时点（相对点击触发）</dt><dd id="mRainAt">—</dd>
+      <dt>最新日程可见时点（相对点击触发）</dt><dd id="mStableAt">—</dd>
+      <dt>收到雨情 → 正确事实可见</dt><dd id="mRender">—</dd>
+      <dt>离开后发起的日程请求 / 处理的旧结果</dt><dd id="mAfterLeave">—</dd>
+    </dl>
+    <p class="hint">记录器：<code>window.__SCHED_METRICS__</code>；验收脚本 <code>verify/accept.mjs</code> 另用 Playwright 网络事件与服务端 <code>/__lab/metrics</code> 三方核对。8 次预算只计日程同步请求，不含 /start-simulation 触发与图片。</p>
+  </section>
+</main>
+
+<footer class="foot">摄影交付台 · 题 177-5 补拍日程 ｜ 全部样本为程序生成的合成图片 ｜ 后端仅 Python 标准库</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
